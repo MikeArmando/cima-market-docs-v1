@@ -5,7 +5,7 @@
 | Campo                   | Detalle                             |
 | ----------------------- | ----------------------------------- |
 | **Nombre del Producto** | Cima Market                         |
-| **Versión**             | 1.0.5                               |
+| **Versión**             | 1.0.6                               |
 | **Fecha**               | 20 de Julio de 2026                 |
 | **Estado**              | Aprobado                            |
 | **Autor**               | Mike Armando Montano Valencia       |
@@ -15,13 +15,14 @@
 
 ## Historial de Cambios
 
-| Versión | Fecha               | Sección                 | Cambio                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------- | ------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.1   | 25 de Julio de 2026 | §5.2 `campus_buildings` | Se agrega restricción `UNIQUE (campus_id, name)` para prevenir edificios duplicados dentro del mismo campus.                                                                                                                                                                                                                                                                                          |
-| 1.0.2   | 27 de Julio de 2026 | §4.9, §5.2 `reports`    | Se agrega `target_type = 'general'` (con sus `CHECK` en `target_id` y `details`) y la fila correspondiente en `POST /api/reports`, para soportar RF-MOD-05.                                                                                                                                                                                                                                           |
-| 1.0.3   | 27 de Julio de 2026 | §4.3                    | Se documenta que `GET /api/products` expone `selling_now` por publicación, calculado con el mismo `EXISTS` sobre `seller_live_locations` que `GET /api/users/:id` (§4.2), evaluado sobre el `seller_id` que la query ya joinea para `min_rating` — sin consulta adicional por publicación. Cierra el hueco que impedía a P-01 mostrar el indicador "Vendiendo ahora" por tarjeta sin incurrir en N+1. |
-| 1.0.4   | 28 de Julio de 2026 | §5.1                    | Se agrega la convención de serialización de coordenadas geográficas en respuestas de API (`{lat, lng}`, no `{x, y}`) a la tabla "Decisiones transversales del esquema", aplicable a `campus_buildings.location` y `seller_live_locations.location`. Evita inconsistencia con `campuses.center_lat`/`center_lng` y coordenadas invertidas al consumirse desde Leaflet.js (RF-MAP-01).                  |
-| 1.0.5   | 28 de Julio de 2026 | §3.3.4                  | Se documenta el mecanismo de conteo del rate limit de contacto (`COUNT` sobre `contact_events`), dado que el modelo serverless (§2.4) y la exclusión de Redis/estado en memoria (§5.1) impiden un contador en memoria.                                                                                                                                                                                |
+| Versión | Fecha               | Sección                                      | Cambio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------- | ------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.1   | 25 de Julio de 2026 | §5.2 `campus_buildings`                      | Se agrega restricción `UNIQUE (campus_id, name)` para prevenir edificios duplicados dentro del mismo campus.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 1.0.2   | 27 de Julio de 2026 | §4.9, §5.2 `reports`                         | Se agrega `target_type = 'general'` (con sus `CHECK` en `target_id` y `details`) y la fila correspondiente en `POST /api/reports`, para soportar RF-MOD-05.                                                                                                                                                                                                                                                                                                                                                                      |
+| 1.0.3   | 27 de Julio de 2026 | §4.3                                         | Se documenta que `GET /api/products` expone `selling_now` por publicación, calculado con el mismo `EXISTS` sobre `seller_live_locations` que `GET /api/users/:id` (§4.2), evaluado sobre el `seller_id` que la query ya joinea para `min_rating` — sin consulta adicional por publicación. Cierra el hueco que impedía a P-01 mostrar el indicador "Vendiendo ahora" por tarjeta sin incurrir en N+1.                                                                                                                            |
+| 1.0.4   | 28 de Julio de 2026 | §5.1                                         | Se agrega la convención de serialización de coordenadas geográficas en respuestas de API (`{lat, lng}`, no `{x, y}`) a la tabla "Decisiones transversales del esquema", aplicable a `campus_buildings.location` y `seller_live_locations.location`. Evita inconsistencia con `campuses.center_lat`/`center_lng` y coordenadas invertidas al consumirse desde Leaflet.js (RF-MAP-01).                                                                                                                                             |
+| 1.0.5   | 28 de Julio de 2026 | §3.3.4                                       | Se documenta el mecanismo de conteo del rate limit de contacto (`COUNT` sobre `contact_events`), dado que el modelo serverless (§2.4) y la exclusión de Redis/estado en memoria (§5.1) impiden un contador en memoria.                                                                                                                                                                                                                                                                                                           |
+| 1.0.6   | 9 de Agosto de 2026 | §3.1.2, §3.3.1, §4.1, §6 (DD-03), Apéndice A | Correcciones detectadas al implementar Fase 2 (OAuth): el callback de Google emite únicamente el refresh token, no el access token (§3.3.1, §4.1); el parámetro `hd` no es un control de acceso (§3.1.2); el rechazo por dominio responde `302` con query param, no `403` JSON (§4.1, excepción a §3.2.5); el `state` se almacena en cookie, no en sesión de servidor (§4.1); se agregan `GOOGLE_REDIRECT_URI` y `ALLOWED_EMAIL_DOMAIN`, faltantes en DD-03 y Apéndice A; se retira una referencia incorrecta a DD-06 en §3.3.1. |
 
 ---
 
@@ -288,7 +289,7 @@ Esta tabla es la fuente única de verdad para todas las transformaciones de Clou
 
 **Google Identity (OAuth 2.0)**
 
-El servidor invoca la API de Google OAuth exclusivamente para verificar la identidad institucional del usuario durante el flujo de autenticación (→ RF-AUTH-03). El parámetro `hd=uabc.edu.mx` garantiza que solo cuentas del dominio institucional pueden autenticarse. Google gestiona internamente la verificación de identidad y la protección contra fuerza bruta.
+El servidor invoca la API de Google OAuth exclusivamente para verificar la identidad institucional del usuario durante el flujo de autenticación (→ RF-AUTH-03). El parámetro `hd=uabc.edu.mx` restringe el selector de cuentas de Google a ese dominio como conveniencia de UI; no es un control de acceso — el servidor realiza una segunda verificación independiente (§4.1) porque este parámetro puede no respetarse. Google gestiona internamente la verificación de identidad y la protección contra fuerza bruta.
 
 **Vercel (plataforma de hosting)**
 
@@ -446,7 +447,7 @@ Cima Market delega la verificación de identidad a Google OAuth 2.0, restringida
 1. El cliente redirige al usuario a Google OAuth con `hd=uabc.edu.mx`. Google verifica que el usuario tenga una cuenta activa del dominio institucional.
 2. Google redirige al callback del servidor con un código de autorización. El servidor intercambia el código por el perfil del usuario (email verificado) mediante la API de Google.
 3. El servidor verifica que el dominio del email sea exactamente `uabc.edu.mx` como segunda línea de validación, independientemente del parámetro `hd`.
-4. Si la verificación es exitosa, el servidor emite las credenciales propias del sistema: access token y refresh token.
+4. Si la verificación es exitosa, el servidor emite el refresh token del sistema y lo persiste como cookie. El access token no se emite en este paso.
 
 **Payload del Access Token (JWT):**
 
@@ -468,7 +469,7 @@ Cima Market delega la verificación de identidad a Google OAuth 2.0, restringida
 
 El payload incluye los campos de perfil necesarios para que el cliente opere sin peticiones adicionales tras el login.
 
-**Implicación de caché:** los campos del JWT reflejan el estado del perfil en el momento de emisión. Cambios posteriores (por ejemplo, activar el rol vendedor o cambiar el campus) no se reflejan hasta que el token se renueva (DD-06). Para operaciones que dependen del estado más reciente (como verificar el límite de publicaciones activas), el servidor consulta la base de datos directamente sin confiar en el payload del JWT. `default_building_id` sigue el mismo comportamiento de caché que el resto de campos de perfil del payload — no requiere revalidación contra base de datos, ya que no participa en decisiones de autorización.
+**Implicación de caché:** los campos del JWT reflejan el estado del perfil en el momento de emisión. Cambios posteriores (por ejemplo, activar el rol vendedor o cambiar el campus) no se reflejan hasta que el token se renueva. Para operaciones que dependen del estado más reciente (como verificar el límite de publicaciones activas), el servidor consulta la base de datos directamente sin confiar en el payload del JWT. `default_building_id` sigue el mismo comportamiento de caché que el resto de campos de perfil del payload — no requiere revalidación contra base de datos, ya que no participa en decisiones de autorización.
 
 **Renovación silenciosa:** al recibir `401 Unauthorized`, el cliente ejecuta `POST /api/auth/refresh` automáticamente usando el refresh token de la cookie. Si el refresh falla, la sesión se cierra y el usuario es redirigido al login. El access token no se rota en cada uso — se emite uno nuevo al expirar o al recibir 401.
 
@@ -636,18 +637,18 @@ El sistema expone 13 grupos de endpoints organizados por dominio funcional:
 
 ### 4.1 Autenticación y Sesiones (`/api/auth`)
 
-| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                                         |
-| ------ | --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback.                                                                   |
-| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite access token y refresh token. Redirige al onboarding o según RF-AUTH-02. |
-| POST   | `/api/auth/onboarding`      | Autenticada (sin requireOnboarding) | Persiste los datos recopilados durante el onboarding (→ RF-AUTH-04) y marca la cuenta como lista para operar. Endpoint autenticado exento del middleware `requireOnboarding`.                     |
-| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                                        |
-| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                                          |
+| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                             |
+| ------ | --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback.                                                       |
+| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite el refresh token. Redirige al onboarding o según RF-AUTH-02. |
+| POST   | `/api/auth/onboarding`      | Autenticada (sin requireOnboarding) | Persiste los datos recopilados durante el onboarding (→ RF-AUTH-04) y marca la cuenta como lista para operar. Endpoint autenticado exento del middleware `requireOnboarding`.         |
+| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                            |
+| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                              |
 
 **Notas de implementación:**
 
-- El `state` parameter en `/api/auth/google` es un valor aleatorio almacenado en sesión temporal. El callback verifica que el `state` recibido de Google coincida con el generado, previniendo ataques CSRF sobre el flujo OAuth.
-- El servidor verifica que `email.endsWith('@uabc.edu.mx')` sobre el email retornado por Google como segunda línea de validación, independiente del parámetro `hd`. Si no coincide → `403 Forbidden: { "error": "domain_not_allowed" }`.
+- El `state` parameter en `/api/auth/google` es un valor aleatorio almacenado en una cookie de corta duración, dado que el modelo serverless (§2.4) no permite estado en memoria entre invocaciones. El callback verifica que el `state` recibido de Google coincida con el generado, previniendo ataques CSRF sobre el flujo OAuth.
+- El servidor verifica que `email.endsWith('@uabc.edu.mx')` sobre el email retornado por Google como segunda línea de validación, independiente del parámetro `hd`. Si no coincide → `302` a `/auth?error=domain_not_allowed`. Excepción a la convención de errores JSON de §3.2.5: este endpoint responde siempre con una redirección, nunca con un cuerpo JSON, porque lo invoca una navegación de página completa del navegador (Google redirige aquí directo), no una llamada fetch del cliente.
 - El callback persiste `terms_accepted_at = NOW()` y `terms_version` (constante de configuración del servidor con la versión vigente) al crear la cuenta, como registro del consentimiento declarado en RF-AUTH-03.
 
 ---
@@ -1306,7 +1307,7 @@ Esta sección registra las decisiones técnicas no obvias tomadas durante el dis
 
 **Lo que no cambia:** el esquema de sesiones de doble token (access + refresh), el flujo de onboarding, y toda la lógica de negocio posterior a la autenticación permanecen idénticos. Google OAuth reemplaza únicamente el mecanismo de verificación de identidad inicial — el resto del sistema no se ve afectado.
 
-**Variables de entorno requeridas:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. 
+**Variables de entorno requeridas:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `ALLOWED_EMAIL_DOMAIN`. 
 
 ---
 
@@ -1434,16 +1435,18 @@ Playwright corre en Chromium, Firefox y Safari con el mismo código de prueba, l
 
 Las siguientes variables de entorno son requeridas para el funcionamiento del servidor. Se gestionan mediante Vercel Environment Variables en producción y staging, y mediante un archivo `.env` local en desarrollo. El archivo `.env.example` en el repositorio lista todas las variables sin valores.
 
-| Variable                   | Servicio     | Propósito                                                                                                                               |
-| -------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`             | Neon         | Cadena de conexión a PostgreSQL serverless. Incluye el pooler de conexiones de Neon.                                                    |
-| `JWT_SECRET`               | Propio       | Secreto para firmar y verificar los access tokens (JWT). Mínimo 256 bits de entropía.                                                   |
-| `JWT_EXPIRES_IN`           | Propio       | Duración del access token. Valor esperado: `15m`.                                                                                       |
-| `REFRESH_TOKEN_SECRET`     | Propio       | Secreto para generar y hashear los refresh tokens.                                                                                      |
-| `REFRESH_TOKEN_EXPIRES_IN` | Propio       | Duración del refresh token. Valor esperado: `30d`.                                                                                      |
-| `CLOUDINARY_CLOUD_NAME`    | Cloudinary   | Identificador de la cuenta de Cloudinary.                                                                                               |
-| `CLOUDINARY_API_KEY`       | Cloudinary   | Clave pública de la API de Cloudinary.                                                                                                  |
-| `CLOUDINARY_API_SECRET`    | Cloudinary   | Clave secreta de la API de Cloudinary. Nunca expuesta al cliente.                                                                       |
-| `GOOGLE_CLIENT_ID`         | Google Cloud | Client ID de la aplicación OAuth registrada en Google Cloud Console en Google Cloud Console.                                            |
-| `GOOGLE_CLIENT_SECRET`     | Google Cloud | Client Secret de la aplicación OAuth. Nunca expuesto al cliente.                                                                        |
-| `CRON_SECRET`              | Propio       | Token de autorización para los endpoints internos invocados por los Cron Jobs de Vercel. Previene invocaciones externas no autorizadas. |
+| Variable                   | Servicio     | Propósito                                                                                                                                                                          |
+| -------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`             | Neon         | Cadena de conexión a PostgreSQL serverless. Incluye el pooler de conexiones de Neon.                                                                                               |
+| `JWT_SECRET`               | Propio       | Secreto para firmar y verificar los access tokens (JWT). Mínimo 256 bits de entropía.                                                                                              |
+| `JWT_EXPIRES_IN`           | Propio       | Duración del access token. Valor esperado: `15m`.                                                                                                                                  |
+| `REFRESH_TOKEN_SECRET`     | Propio       | Secreto para generar y hashear los refresh tokens.                                                                                                                                 |
+| `REFRESH_TOKEN_EXPIRES_IN` | Propio       | Duración del refresh token. Valor esperado: `30d`.                                                                                                                                 |
+| `CLOUDINARY_CLOUD_NAME`    | Cloudinary   | Identificador de la cuenta de Cloudinary.                                                                                                                                          |
+| `CLOUDINARY_API_KEY`       | Cloudinary   | Clave pública de la API de Cloudinary.                                                                                                                                             |
+| `CLOUDINARY_API_SECRET`    | Cloudinary   | Clave secreta de la API de Cloudinary. Nunca expuesta al cliente.                                                                                                                  |
+| `GOOGLE_CLIENT_ID`         | Google Cloud | Client ID de la aplicación OAuth registrada en Google Cloud Console en Google Cloud Console.                                                                                       |
+| `GOOGLE_CLIENT_SECRET`     | Google Cloud | Client Secret de la aplicación OAuth. Nunca expuesto al cliente.                                                                                                                   |
+| `GOOGLE_REDIRECT_URI`      | Google Cloud | URI de callback registrada en Google Cloud Console (`GET /api/auth/google/callback`). Debe coincidir exactamente con la registrada para cada entorno (local, preview, producción). |
+| `ALLOWED_EMAIL_DOMAIN`     | Propio       | Dominio institucional al que se restringe el login (`uabc.edu.mx`). Usado en el parámetro `hd` de la solicitud OAuth y en la segunda validación server-side del email (§4.1).      |
+| `CRON_SECRET`              | Propio       | Token de autorización para los endpoints internos invocados por los Cron Jobs de Vercel. Previene invocaciones externas no autorizadas.                                            |
