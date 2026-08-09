@@ -5,7 +5,7 @@
 | Campo                   | Detalle                             |
 | ----------------------- | ----------------------------------- |
 | **Nombre del Producto** | Cima Market                         |
-| **Versión**             | 1.0.6                               |
+| **Versión**             | 1.0.7                               |
 | **Fecha**               | 20 de Julio de 2026                 |
 | **Estado**              | Aprobado                            |
 | **Autor**               | Mike Armando Montano Valencia       |
@@ -23,6 +23,7 @@
 | 1.0.4   | 28 de Julio de 2026 | §5.1                                         | Se agrega la convención de serialización de coordenadas geográficas en respuestas de API (`{lat, lng}`, no `{x, y}`) a la tabla "Decisiones transversales del esquema", aplicable a `campus_buildings.location` y `seller_live_locations.location`. Evita inconsistencia con `campuses.center_lat`/`center_lng` y coordenadas invertidas al consumirse desde Leaflet.js (RF-MAP-01).                                                                                                                                             |
 | 1.0.5   | 28 de Julio de 2026 | §3.3.4                                       | Se documenta el mecanismo de conteo del rate limit de contacto (`COUNT` sobre `contact_events`), dado que el modelo serverless (§2.4) y la exclusión de Redis/estado en memoria (§5.1) impiden un contador en memoria.                                                                                                                                                                                                                                                                                                           |
 | 1.0.6   | 9 de Agosto de 2026 | §3.1.2, §3.3.1, §4.1, §6 (DD-03), Apéndice A | Correcciones detectadas al implementar Fase 2 (OAuth): el callback de Google emite únicamente el refresh token, no el access token (§3.3.1, §4.1); el parámetro `hd` no es un control de acceso (§3.1.2); el rechazo por dominio responde `302` con query param, no `403` JSON (§4.1, excepción a §3.2.5); el `state` se almacena en cookie, no en sesión de servidor (§4.1); se agregan `GOOGLE_REDIRECT_URI` y `ALLOWED_EMAIL_DOMAIN`, faltantes en DD-03 y Apéndice A; se retira una referencia incorrecta a DD-06 en §3.3.1. |
+| 1.0.7   | 9 de Agosto de 2026 | §3.3.3, §4.1                                 | Se documenta el mecanismo de return_to (RF-AUTH-02 categoría 3) en GET /api/auth/google/callback — incluyendo por qué la cookie oauth_flow es SameSite=Lax y no Strict — su validación contra open redirect, y el contrato completo de códigos ?error= del callback (session_expired, google_exchange_failed, junto al ya existente domain_not_allowed). 2.                                                                                                                                                                      |
 
 ---
 
@@ -526,6 +527,10 @@ El riesgo de XSS se mitiga en dos niveles:
 
 El riesgo residual es que un script XSS activo durante la sesión podría hacer peticiones autenticadas en nombre del usuario usando el access token en memoria. Este riesgo se acepta como limitación del modelo de SPA con autenticación en cliente, y se mitiga mediante la corta duración del access token (§3.3.1) y la validación de inputs en servidor.
 
+**Open Redirect**
+
+El parámetro `return_to` de `GET /api/auth/google` (→ §4.1, RF-AUTH-02 categoría 3) se valida en el servidor antes de usarse como destino final del redirect: debe iniciar con `/`, y se rechaza si inicia con `//` o contiene `://`. Sin este control, un enlace de login con un `return_to` apuntando a un dominio externo permitiría redirigir a un usuario recién autenticado hacia un sitio de terceros.
+
 **Inyección SQL**
 
 Todas las queries se construyen mediante Drizzle ORM con parámetros tipados. No se usa SQL crudo en ningún handler. El ORM serializa y escapa automáticamente todos los valores antes de enviarlos a la base de datos, eliminando la posibilidad de inyección SQL por concatenación de strings.
@@ -637,17 +642,18 @@ El sistema expone 13 grupos de endpoints organizados por dominio funcional:
 
 ### 4.1 Autenticación y Sesiones (`/api/auth`)
 
-| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                             |
-| ------ | --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback.                                                       |
-| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite el refresh token. Redirige al onboarding o según RF-AUTH-02. |
-| POST   | `/api/auth/onboarding`      | Autenticada (sin requireOnboarding) | Persiste los datos recopilados durante el onboarding (→ RF-AUTH-04) y marca la cuenta como lista para operar. Endpoint autenticado exento del middleware `requireOnboarding`.         |
-| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                            |
-| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                              |
+| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                                                                        |
+| ------ | --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback. Acepta un `return_to` opcional para redirigir de vuelta tras el login (RF-AUTH-02, categoría 3). |
+| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite el refresh token. Redirige al onboarding o según RF-AUTH-02.                                            |
+| POST   | `/api/auth/onboarding`      | Autenticada (sin requireOnboarding) | Persiste los datos recopilados durante el onboarding (→ RF-AUTH-04) y marca la cuenta como lista para operar. Endpoint autenticado exento del middleware `requireOnboarding`.                                                    |
+| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                                                                       |
+| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                                                                         |
 
 **Notas de implementación:**
 
-- El `state` parameter en `/api/auth/google` es un valor aleatorio almacenado en una cookie de corta duración, dado que el modelo serverless (§2.4) no permite estado en memoria entre invocaciones. El callback verifica que el `state` recibido de Google coincida con el generado, previniendo ataques CSRF sobre el flujo OAuth.
+- El `state` parameter en `/api/auth/google` es un valor aleatorio almacenado, junto con el `return_to` opcional, en una única cookie de corta duración (`SameSite=Lax` — a diferencia de la cookie de refresh token, esta debe sobrevivir la navegación cross-site de vuelta desde `accounts.google.com`), dado que el modelo serverless no permite estado en memoria entre invocaciones. El callback verifica que el `state` coincida con el generado, previniendo CSRF sobre el flujo OAuth, y borra la cookie en cuanto la lee (uso único). `return_to` se valida antes de usarse como destino del redirect (→ §3.3.3, Open Redirect); un valor inválido se descarta silenciosamente sin fallar el login.
+- Contrato completo de `?error=` en el redirect final: sin parámetro si el usuario canceló en Google; `session_expired` si falta la cookie de estado, está vencida o el `state` no coincide; `google_exchange_failed` si falla el intercambio del código o la verificación del `id_token`; `domain_not_allowed` (bullet siguiente)
 - El servidor verifica que `email.endsWith('@uabc.edu.mx')` sobre el email retornado por Google como segunda línea de validación, independiente del parámetro `hd`. Si no coincide → `302` a `/auth?error=domain_not_allowed`. Excepción a la convención de errores JSON de §3.2.5: este endpoint responde siempre con una redirección, nunca con un cuerpo JSON, porque lo invoca una navegación de página completa del navegador (Google redirige aquí directo), no una llamada fetch del cliente.
 - El callback persiste `terms_accepted_at = NOW()` y `terms_version` (constante de configuración del servidor con la versión vigente) al crear la cuenta, como registro del consentimiento declarado en RF-AUTH-03.
 
