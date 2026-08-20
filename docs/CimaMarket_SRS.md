@@ -5,7 +5,7 @@
 | Campo                   | Detalle                             |
 | ----------------------- | ----------------------------------- |
 | **Nombre del Producto** | Cima Market                         |
-| **Versión**             | 1.1.0                               |
+| **Versión**             | 1.1.1                               |
 | **Fecha**               | 20 de Julio de 2026                 |
 | **Estado**              | Aprobado                            |
 | **Autor**               | Mike Armando Montano Valencia       |
@@ -15,9 +15,10 @@
 
 ## Historial de Cambios
 
-| Versión | Fecha               | Sección       | Cambio                                                                                                                                                                |
-| ------- | ------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1.0   | 27 de Julio de 2026 | §5 (Módulo 8) | Se agrega RF-MOD-05 (reporte general de la plataforma) para formalizar la acción "Reportar un problema" de P-11, que no tenía requisito ni trazabilidad hacia el SDD. |
+| Versión | Fecha                | Sección       | Cambio                                                                                                                                                                                                        |
+| ------- | -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 27 de Julio de 2026  | §5 (Módulo 8) | Se agrega RF-MOD-05 (reporte general de la plataforma) para formalizar la acción "Reportar un problema" de P-11, que no tenía requisito ni trazabilidad hacia el SDD.                                         |
+| 1.1.1   | 19 de Agosto de 2026 | §1.5          | Corrección de cita: "LFPDPPP, 2010" → "LFPDPPP, 2025". La ley de 2010 fue abrogada; la vigente desde el 21 de marzo de 2025 es la nueva LFPDPPP (misma denominación, nuevo texto y autoridad de supervisión). |
 
 ---
 
@@ -182,7 +183,7 @@ Cima Market resuelve estas fricciones mediante una plataforma centralizada, orga
 | Documento / Estándar                                                                          | Relación                                                                                                             |
 | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | IEEE Std 830-1998: Recommended Practice for Software Requirements Specifications              | Estándar que gobierna la estructura de este documento                                                                |
-| Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP, 2010) | Marco legal obligatorio que condiciona los requisitos de privacidad (§6.2, §8.2, §7.4 P-13, RF-AUTH-09)              |
+| Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP, 2025) | Marco legal obligatorio que condiciona los requisitos de privacidad (§6.2, §8.2, §7.4 P-13, RF-AUTH-09)              |
 | Web Content Accessibility Guidelines (WCAG) 2.1                                               | Estándar de accesibilidad referenciado en §6.4                                                                       |
 | SDD — Cima Market v1.0.0                                                                      | Documento de diseño técnico que implementa este SRS. Las referencias cruzadas hacia el SDD usan el prefijo `→ SDD §` |
 
