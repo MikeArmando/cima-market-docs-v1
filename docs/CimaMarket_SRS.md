@@ -5,7 +5,7 @@
 | Campo                   | Detalle                             |
 | ----------------------- | ----------------------------------- |
 | **Nombre del Producto** | Cima Market                         |
-| **Versión**             | 1.1.1                               |
+| **Versión**             | 1.1.2                               |
 | **Fecha**               | 20 de Julio de 2026                 |
 | **Estado**              | Aprobado                            |
 | **Autor**               | Mike Armando Montano Valencia       |
@@ -15,10 +15,11 @@
 
 ## Historial de Cambios
 
-| Versión | Fecha                | Sección       | Cambio                                                                                                                                                                                                        |
-| ------- | -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1.0   | 27 de Julio de 2026  | §5 (Módulo 8) | Se agrega RF-MOD-05 (reporte general de la plataforma) para formalizar la acción "Reportar un problema" de P-11, que no tenía requisito ni trazabilidad hacia el SDD.                                         |
-| 1.1.1   | 19 de Agosto de 2026 | §1.5          | Corrección de cita: "LFPDPPP, 2010" → "LFPDPPP, 2025". La ley de 2010 fue abrogada; la vigente desde el 21 de marzo de 2025 es la nueva LFPDPPP (misma denominación, nuevo texto y autoridad de supervisión). |
+| Versión | Fecha                | Sección       | Cambio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------- | -------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 27 de Julio de 2026  | §5 (Módulo 8) | Se agrega RF-MOD-05 (reporte general de la plataforma) para formalizar la acción "Reportar un problema" de P-11, que no tenía requisito ni trazabilidad hacia el SDD.                                                                                                                                                                                                                                                                                                                        |
+| 1.1.1   | 19 de Agosto de 2026 | §1.5          | Corrección de cita: "LFPDPPP, 2010" → "LFPDPPP, 2025". La ley de 2010 fue abrogada; la vigente desde el 21 de marzo de 2025 es la nueva LFPDPPP (misma denominación, nuevo texto y autoridad de supervisión).                                                                                                                                                                                                                                                                                |
+| 1.1.2   | 21 de Agosto de 2026 | §7.3          | Se corrige el nivel de acceso de P-06 (Onboarding) de `Público (solo nuevos usuarios)` a `Autenticado`. Por el criterio de clasificación de RF-AUTH-02 (toda ruta autenticada no listada en categoría 1 cae en categoría 3, y `/onboarding` no está en esa lista), la ruta ya calificaba como categoría 3; la etiqueta previa en la tabla de §7.3 no era consistente con esa regla ni con RF-AUTH-04, que presupone haber completado el flujo de Google OAuth antes de llegar al onboarding. |
 
 ---
 
@@ -1141,25 +1142,25 @@ Top navigation bar horizontal fija que reemplaza la bottom bar, contiene: logoti
 
 ### 7.3 Inventario de Páginas y Rutas
 
-| #                                               | Página                  | Ruta                        | Acceso mínimo                  | Descripción                                                                                    |
-| ----------------------------------------------- | ----------------------- | --------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| P-01                                            | Catálogo                | `/`                         | Público                        | Pantalla principal. Feed de publicaciones activas.                                             |
-| P-02                                            | Detalle de Publicación  | `/producto/:id`             | Público                        | Información completa de un producto.                                                           |
-| P-03                                            | Perfil de Usuario       | `/perfil/:id`               | Público/Autenticado            | Perfil público o privado dependiendo de si el usuario viendo el perfil es el propietario o no. |
-| P-04                                            | Mapa del Campus         | `/mapa`                     | Autenticado                    | Mapa interactivo con vendedores y edificios.                                                   |
-| P-05                                            | Autenticación           | `/auth`                     | Público                        | Pantalla de login/registro unificado.                                                          |
-| P-06                                            | Onboarding              | `/onboarding`               | Público (solo nuevos usuarios) | Configuración inicial post-registro.                                                           |
-| P-07                                            | Crear Publicación       | `/publicar`                 | Vendedor autenticado           | Formulario de nueva publicación.                                                               |
-| P-08                                            | Editar Publicación      | `/publicar/:id/editar`      | Autenticado (propietario)      |
+| #                                               | Página                  | Ruta                        | Acceso mínimo             | Descripción                                                                                    |
+| ----------------------------------------------- | ----------------------- | --------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
+| P-01                                            | Catálogo                | `/`                         | Público                   | Pantalla principal. Feed de publicaciones activas.                                             |
+| P-02                                            | Detalle de Publicación  | `/producto/:id`             | Público                   | Información completa de un producto.                                                           |
+| P-03                                            | Perfil de Usuario       | `/perfil/:id`               | Público/Autenticado       | Perfil público o privado dependiendo de si el usuario viendo el perfil es el propietario o no. |
+| P-04                                            | Mapa del Campus         | `/mapa`                     | Autenticado               | Mapa interactivo con vendedores y edificios.                                                   |
+| P-05                                            | Autenticación           | `/auth`                     | Público                   | Pantalla de login/registro unificado.                                                          |
+| P-06                                            | Onboarding              | `/onboarding`               | Autenticado               |
+| P-07                                            | Crear Publicación       | `/publicar`                 | Vendedor autenticado      | Formulario de nueva publicación.                                                               |
+| P-08                                            | Editar Publicación      | `/publicar/:id/editar`      | Autenticado (propietario) |
 | Formulario de edición de publicación existente. |
-| P-09                                            | Favoritos               | `/favoritos`                | Autenticado                    | Lista de productos guardados por el usuario.                                                   |
-| P-10                                            | Notificaciones          | `/notificaciones`           | Autenticado                    | Lista de notificaciones del usuario.                                                           |
-| P-11                                            | Configuración de cuenta | `/configuracion`            | Autenticado                    | Configuración de la cuenta del usuario.                                                        |
-| P-12                                            | Términos de Uso         | `/terminos`                 | Público                        | Documento legal de términos de uso.                                                            |
-| P-13                                            | Aviso de Privacidad     | `/privacidad`               | Público                        | Documento de aviso de privacidad (LFPDPPP).                                                    |
-| P-14                                            | Búsqueda                | `/buscar`                   | Público                        | Pantalla de búsqueda dedicada.                                                                 |
-| P-15                                            | Reseñas del Vendedor    | `/perfil/:id/resenas`       | Público                        | Lista completa paginada de reseñas recibidas por un vendedor.                                  |
-| P-16                                            | Historial de Moderación | `/configuracion/moderacion` | Autenticado                    | Registro permanente de acciones de moderación tomadas sobre el contenido del usuario.          |
+| P-09                                            | Favoritos               | `/favoritos`                | Autenticado               | Lista de productos guardados por el usuario.                                                   |
+| P-10                                            | Notificaciones          | `/notificaciones`           | Autenticado               | Lista de notificaciones del usuario.                                                           |
+| P-11                                            | Configuración de cuenta | `/configuracion`            | Autenticado               | Configuración de la cuenta del usuario.                                                        |
+| P-12                                            | Términos de Uso         | `/terminos`                 | Público                   | Documento legal de términos de uso.                                                            |
+| P-13                                            | Aviso de Privacidad     | `/privacidad`               | Público                   | Documento de aviso de privacidad (LFPDPPP).                                                    |
+| P-14                                            | Búsqueda                | `/buscar`                   | Público                   | Pantalla de búsqueda dedicada.                                                                 |
+| P-15                                            | Reseñas del Vendedor    | `/perfil/:id/resenas`       | Público                   | Lista completa paginada de reseñas recibidas por un vendedor.                                  |
+| P-16                                            | Historial de Moderación | `/configuracion/moderacion` | Autenticado               | Registro permanente de acciones de moderación tomadas sobre el contenido del usuario.          |
 
 ---
 
