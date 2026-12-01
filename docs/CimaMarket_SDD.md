@@ -5,8 +5,8 @@
 | Campo                   | Detalle                             |
 | ----------------------- | ----------------------------------- |
 | **Nombre del Producto** | Cima Market                         |
-| **Versión**             | 1.0.8                               |
-| **Fecha**               | 20 de Julio de 2026                 |
+| **Versión**             | 1.0.9                               |
+| **Fecha**               | 30 de Noviembre de 2026             |
 | **Estado**              | Aprobado                            |
 | **Autor**               | Mike Armando Montano Valencia       |
 | **Clasificación**       | Interno — Uso Académico/Estudiantil |
@@ -25,6 +25,7 @@
 | 1.0.6   | 9 de Agosto de 2026  | §3.1.2, §3.3.1, §4.1, §6 (DD-03), Apéndice A | Correcciones detectadas al implementar Fase 2 (OAuth): el callback de Google emite únicamente el refresh token, no el access token (§3.3.1, §4.1); el parámetro `hd` no es un control de acceso (§3.1.2); el rechazo por dominio responde `302` con query param, no `403` JSON (§4.1, excepción a §3.2.5); el `state` se almacena en cookie, no en sesión de servidor (§4.1); se agregan `GOOGLE_REDIRECT_URI` y `ALLOWED_EMAIL_DOMAIN`, faltantes en DD-03 y Apéndice A; se retira una referencia incorrecta a DD-06 en §3.3.1. |
 | 1.0.7   | 9 de Agosto de 2026  | §3.3.3, §4.1                                 | Se documenta el mecanismo de return_to (RF-AUTH-02 categoría 3) en GET /api/auth/google/callback — incluyendo por qué la cookie oauth_flow es SameSite=Lax y no Strict — su validación contra open redirect, y el contrato completo de códigos ?error= del callback (session_expired, google_exchange_failed, junto al ya existente domain_not_allowed). 2.                                                                                                                                                                      |
 | 1.0.8   | 24 de Agosto de 2026 | §3.3.3, §3.3.4                               | Se separa el límite de `POST /api/auth/refresh` del de catálogo — antes ambos quedaban cubiertos ambiguamente por la misma fila "Endpoints públicos generales" de §3.3.4. Se agrega la subsección "Abuso del endpoint de sesión" en §3.3.3 y se reestructura la tabla de §3.3.4 en filas explícitas.                                                                                                                                                                                                                             |
+| 1.0.9 | 30 de Noviembre de 2026 | §3.1.3, §3.3.6, §4.1, §4.2, §4.3, §4.7, §4.11, §4.13, §5.2, §5.4 | Se reemplaza `jwt.user_id` por `jwt.sub` (el payload de §3.3.1 define `sub`). `POST /api/auth/onboarding` retorna un access token nuevo. Se agrega `GET /api/users/me` con los campos privados del propietario para P-11 y se ajusta §3.1.3. Se agrega la limpieza diaria de `seller_live_locations` (§5.4), se elimina su nota de retención (§5.2) y se corrige su retención en §3.3.6. |
 
 ---
 
@@ -309,12 +310,12 @@ La ubicación del usuario se obtiene exclusivamente mediante `navigator.geolocat
 
 #### 3.1.3 Datos Sensibles y sus Fronteras
 
-| Dato sensible                   | Dónde se origina       | Dónde se almacena                                      | Quién puede accederlo                                                                                                                                                  |
-| ------------------------------- | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dato sensible                   | Dónde se origina       | Dónde se almacena                                      | Quién puede accederlo                                                                                                                                                    |
+| ------------------------------- | ---------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Número de WhatsApp del vendedor | Onboarding / P-11      | `users.whatsapp_number`                                | Solo el servidor como dato independiente; el propietario lo recibe en `GET /api/users/me`; cualquier otro cliente solo recibe la URL de contacto construida server-side. |
-| Refresh Token                   | Servidor               | `refresh_tokens.token_hash` (hash) + cookie `httpOnly` | Solo el servidor al renovar sesión                                                                                                                                     |
-| Coordenadas del vendedor        | Navegador del vendedor | `seller_live_locations.location`                       | Solo usuarios autenticados mediante `GET /api/map/sellers`                                                                                                             |
-| Correo institucional            | Flujo de autenticación | `users.email`                                          | Solo el propio usuario (campo de solo lectura en UI)                                                                                                                   |
+| Refresh Token                   | Servidor               | `refresh_tokens.token_hash` (hash) + cookie `httpOnly` | Solo el servidor al renovar sesión                                                                                                                                       |
+| Coordenadas del vendedor        | Navegador del vendedor | `seller_live_locations.location`                       | Solo usuarios autenticados mediante `GET /api/map/sellers`                                                                                                               |
+| Correo institucional            | Flujo de autenticación | `users.email`                                          | Solo el propio usuario (campo de solo lectura en UI)                                                                                                                     |
 
 ---
 
@@ -600,7 +601,7 @@ El sistema opera bajo la **Ley Federal de Protección de Datos Personales en Pos
 | Campus principal            | Onboarding (RF-AUTH-04)                                                                                  | Consentimiento explícito — aceptación de Términos de Uso y Aviso de Privacidad                                            | Determinar el contexto geográfico por defecto del catálogo y el mapa                         | Eliminado junto con el registro anonimizado al eliminar cuenta (RF-AUTH-09)                                               |
 | Número de WhatsApp          | Onboarding si el usuario elige vender (RF-AUTH-04), o activación posterior del rol vendedor (RF-AUTH-06) | Consentimiento explícito — acción voluntaria del usuario al activar el rol vendedor                                       | Generación del enlace de contacto server-side (RF-WA-01)                                     | Eliminado al eliminar cuenta (RF-AUTH-09)                                                                                 |
 | Ubicación habitual de venta | Configuración de perfil (RF-AUTH-07) o formulario de publicación (RF-PUB-01)                             | Consentimiento explícito — acción voluntaria del usuario                                                                  | Filtrado por cercanía en el catálogo (RF-CAT-03) y pre-llenado del formulario de publicación | Eliminado junto con el registro anonimizado al eliminar cuenta (RF-AUTH-09)                                               |
-| Coordenadas en tiempo real  | Activación voluntaria del modo "Estoy vendiendo ahora" (RF-GEO-02)                                       | Consentimiento explícito opt-in — el usuario activa el modo manualmente e información clara se muestra antes de activarlo | Mostrar la ubicación del vendedor en el mapa a compradores autenticados (RF-MAP-01)          | Eliminadas automáticamente 90 segundos tras el último ping, o al desactivar el modo, o al eliminar la cuenta (RF-AUTH-09) |
+| Coordenadas en tiempo real  | Activación voluntaria del modo "Estoy vendiendo ahora" (RF-GEO-02)                                       | Consentimiento explícito opt-in — el usuario activa el modo manualmente e información clara se muestra antes de activarlo | Mostrar la ubicación del vendedor en el mapa a compradores autenticados (RF-MAP-01)          | Dejan de ser visibles 90 segundos tras el último ping; se eliminan físicamente en la limpieza diaria (§5.4), al desactivar el modo o al eliminar la cuenta (RF-AUTH-09) |
 
 **Derechos del titular y mecanismos de ejercicio:**
 
@@ -1061,12 +1062,10 @@ Tokens de sesión de larga duración. Permiten renovación silenciosa del access
 
 Ubicación en tiempo real de vendedores con el modo "Estoy vendiendo ahora" activo. Un registro por vendedor, actualizado por UPSERT cada 60 segundos.
 
-**Nota sobre retención:** `seller_live_locations` no requiere un Cron Job de limpieza. La clave primaria es `seller_id`, por lo que el UPSERT garantiza como máximo una fila por vendedor — la tabla no crece de forma ilimitada con el tiempo, a diferencia de `refresh_tokens` o `notifications`. El único efecto de no limpiar filas expiradas es que la última coordenada de un vendedor inactivo permanece almacenada indefinidamente, aunque sea funcionalmente invisible (`WHERE expires_at > NOW()` la excluye de toda consulta). Se acepta este riesgo de retención como menor dado el volumen acotado (una fila por vendedor) y se documenta explícitamente en cumplimiento del principio de minimización de datos de la LFPDPPP.
-
 | Campo                 | Tipo                  | Restricciones                             | Descripción                                                                                                                                                                                                                                                                              |
 | --------------------- | --------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `seller_id`           | UUID                  | PK, FK → users ON DELETE RESTRICT         | PK garantiza un único registro por vendedor. El borrado físico de `users` está bloqueado por diseño (→ DD-05); el flujo de RF-AUTH-09 elimina explícitamente este registro antes de anonimizar la cuenta                                                                                 |
-| `campus_id`           | UUID                  | FK → campuses ON DELETE RESTRICT NOT NULL | Campus donde el vendedor activó el modo. Borrado físico de campus bloqueado mientras exista cualquier registro en esta tabla que lo referencie, incluidos los ya expirados (→ nota de retención de `seller_live_locations`). Necesario para filtrar por campus en `GET /api/map/sellers` |
+| `campus_id`           | UUID                  | FK → campuses ON DELETE RESTRICT NOT NULL | Campus donde el vendedor activó el modo. Borrado físico de campus bloqueado mientras exista cualquier registro en esta tabla que lo referencie. Necesario para filtrar por campus en `GET /api/map/sellers` |
 | `location`            | GEOMETRY(POINT, 4326) | NOT NULL                                  | Coordenadas actuales (PostGIS, WGS 84)                                                                                                                                                                                                                                                   |
 | `featured_product_id` | UUID                  | FK → products ON DELETE SET NULL NULL     | NULL si el vendedor no seleccionó ninguna al activar el modo. → RF-GEO-02 para el comportamiento de fallback                                                                                                                                                                             |
 | `expires_at`          | TIMESTAMPTZ           | NOT NULL                                  | Si `expires_at < NOW()` el vendedor se considera inactivo. → RF-GEO-02 para el intervalo                                                                                                                                                                                                 |
@@ -1265,12 +1264,13 @@ Todos estos índices deben crearse en la migración inicial de la base de datos.
 
 ### 5.4 Estrategia de Limpieza de Datos (Cron Jobs)
 
-El sistema implementa dos Cron Jobs ejecutados mediante Vercel Cron, programados en `vercel.json`. Cada uno invoca un endpoint interno protegido del servidor.
+El sistema implementa tres Cron Jobs ejecutados mediante Vercel Cron, programados en `vercel.json`. Cada uno invoca un endpoint interno protegido del servidor.
 
-| Job                          | Frecuencia | Operación                                                                       |
-| ---------------------------- | ---------- | ------------------------------------------------------------------------------- |
-| Limpieza de `refresh_tokens` | Diaria     | `DELETE FROM refresh_tokens WHERE expires_at < NOW() OR revoked_at IS NOT NULL` |
-| Limpieza de `notifications`  | Diaria     | `DELETE FROM notifications WHERE expires_at IS NOT NULL AND expires_at < NOW()` |
+| Job                               | Frecuencia | Operación                                                                       |
+| --------------------------------- | ---------- | ------------------------------------------------------------------------------- |
+| Limpieza de `refresh_tokens`      | Diaria     | `DELETE FROM refresh_tokens WHERE expires_at < NOW() OR revoked_at IS NOT NULL` |
+| Limpieza de `notifications`       | Diaria     | `DELETE FROM notifications WHERE expires_at IS NOT NULL AND expires_at < NOW()` |
+| Limpieza de seller_live_locations | Diaria     | `DELETE FROM seller_live_locations WHERE expires_at < NOW()`.                   |
 
 ---
 
