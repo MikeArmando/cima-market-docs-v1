@@ -696,7 +696,7 @@ El sistema expone 13 grupos de endpoints organizados por dominio funcional:
 **Notas de implementación:**
 
 - **`requireSeller`:** → §3.3.2, Capa 3.
-- **`requireProductOwner`:** verifica que `products.seller_id = jwt.user_id`. Si falla → `403 Forbidden: { "error": "not_product_owner" }`. No requiere `is_seller` activo — permite gestionar publicaciones aunque el rol vendedor esté desactivado.
+- **`requireProductOwner`:** verifica que `products.seller_id = jwt.sub`. Si falla → `403 Forbidden: { "error": "not_product_owner" }`. No requiere `is_seller` activo — permite gestionar publicaciones aunque el rol vendedor esté desactivado.
 - **Verificación de límite (`POST /api/products`):** antes de insertar, el servidor verifica que el vendedor no haya alcanzado el máximo de publicaciones activas y pausadas permitidas por su plan (→ RF-PUB-04). Si el límite se alcanzó → `403 Forbidden`.
 - **Rollback de imágenes:** si `POST /api/products` falla después de que las imágenes fueron aprobadas por Cloudinary, el servidor ejecuta `cloudinary.uploader.destroy` para cada imagen del lote antes de retornar el error.
 - **Validación campus-edificio:** en `POST /api/products` y `PATCH /api/products/:id`, si `building_id` no es NULL, se verifica que `campus_buildings.campus_id = products.campus_id`. Si no coinciden → `422: { "error": "building_campus_mismatch" }`.
@@ -751,7 +751,7 @@ El CRUD de campus se gestiona desde `/api/admin/campuses` (→ §4.13).
 | GET    | `/api/reviews?seller_id=:id` | Pública     | Devuelve reseñas paginadas de un vendedor, con calificación promedio y distribución de estrellas.                                                                                                                                                                                       |
 | POST   | `/api/reviews`               | Autenticada | Crea reseña. Verifica elegibilidad: `EXISTS (SELECT 1 FROM contact_events WHERE buyer_id = :reviewer_id AND seller_id = :seller_id)`. Si no existe contacto previo → `403 Forbidden: { "error": "no_prior_contact" }`. → RF-REV-01.                                                     |
 | POST   | `/api/reviews/:id/reply`     | Autenticada | Agrega respuesta del vendedor. Si `seller_reply IS NOT NULL` → `409 Conflict: { "error": "already_replied" }`. Solo el vendedor receptor puede responder (verificado contra `reviews.seller_id`). → RF-REV-02.                                                                          |
-| DELETE | `/api/reviews/:id`           | Autenticada | Elimina físicamente la reseña (no soft delete). Solo el autor (`reviews.reviewer_id = jwt.user_id`) puede eliminar su propia reseña. Si no coincide → `403 Forbidden: { "error": "not_review_owner" }`. La calificación promedio del vendedor se recalcula inmediatamente. → RF-REV-01. |
+| DELETE | `/api/reviews/:id`           | Autenticada | Elimina físicamente la reseña (no soft delete). Solo el autor (`reviews.reviewer_id = jwt.sub`) puede eliminar su propia reseña. Si no coincide → `403 Forbidden: { "error": "not_review_owner" }`. La calificación promedio del vendedor se recalcula inmediatamente. → RF-REV-01. |
 
 **Notas de implementación:**
 
@@ -815,7 +815,7 @@ El CRUD de campus se gestiona desde `/api/admin/campuses` (→ §4.13).
 
 **Notas de implementación:**
 
-- Validación del `featured_product_id` en `POST /api/geo/live`: si no es NULL, el producto debe cumplir simultáneamente `seller_id = jwt.user_id`, `status = 'active'`, `deleted_at IS NULL`, y `campus_id` igual al campus donde se activa el modo. Si alguna condición falla → `422: { "error": "invalid_featured_product" }`.
+- Validación del `featured_product_id` en `POST /api/geo/live`: si no es NULL, el producto debe cumplir simultáneamente `seller_id = jwt.sub`, `status = 'active'`, `deleted_at IS NULL`, y `campus_id` igual al campus donde se activa el modo. Si alguna condición falla → `422: { "error": "invalid_featured_product" }`.
 - La consulta de proximidad usa `ST_DWithin(seller_live_locations.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326), 200)` donde el último parámetro es la distancia en metros sobre la proyección geográfica. Requiere el índice GIST sobre `seller_live_locations.location`. → §5.3.
 
 ---
@@ -861,7 +861,7 @@ Todos los endpoints de este grupo requieren `role = admin`, verificado mediante 
 
 **Notas de implementación (Usuarios):**
 
-- `PATCH /api/admin/users/:id` (suspensión) y `DELETE /api/admin/users/:id` (eliminación): el `reason` recibido, junto con el tipo de acción y `jwt.user_id` del administrador, se inserta como nuevo registro en `user_moderation_actions`. El estado actual de la cuenta (`is_active`, `deleted_at`) se actualiza en la misma operación. → RF-MOD-04, §5.2 `user_moderation_actions`.
+- `PATCH /api/admin/users/:id` (suspensión) y `DELETE /api/admin/users/:id` (eliminación): el `reason` recibido, junto con el tipo de acción y `jwt.sub` del administrador, se inserta como nuevo registro en `user_moderation_actions`. El estado actual de la cuenta (`is_active`, `deleted_at`) se actualiza en la misma operación. → RF-MOD-04, §5.2 `user_moderation_actions`.
 - `GET /api/admin/users/:id/moderation-history` devuelve el historial completo de acciones sobre una cuenta específica, ordenado por `created_at DESC`. → RF-MOD-04.
 
 **Publicaciones:**
