@@ -286,7 +286,6 @@ Los visitantes no autenticados podrán:
 - Navegar el catálogo completo con todos sus filtros y buscador.
 - Ver el detalle de cualquier publicación.
 - Ver el perfil público de cualquier vendedor, incluyendo sus reseñas.
-- Ver el mapa del campus.
 
 Los visitantes **no** podrán:
 - Contactar a un vendedor por WhatsApp.
