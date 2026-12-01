@@ -5,8 +5,8 @@
 | Campo                   | Detalle                             |
 | ----------------------- | ----------------------------------- |
 | **Nombre del Producto** | Cima Market                         |
-| **Versión**             | 1.1.2                               |
-| **Fecha**               | 20 de Julio de 2026                 |
+| **Versión**             | 1.1.3                               |
+| **Fecha**               | 30 de Noviembre de 2026             |
 | **Estado**              | Aprobado                            |
 | **Autor**               | Mike Armando Montano Valencia       |
 | **Clasificación**       | Interno — Uso Académico/Estudiantil |
@@ -20,6 +20,7 @@
 | 1.1.0   | 27 de Julio de 2026  | §5 (Módulo 8) | Se agrega RF-MOD-05 (reporte general de la plataforma) para formalizar la acción "Reportar un problema" de P-11, que no tenía requisito ni trazabilidad hacia el SDD.                                                                                                                                                                                                                                                                                                                        |
 | 1.1.1   | 19 de Agosto de 2026 | §1.5          | Corrección de cita: "LFPDPPP, 2010" → "LFPDPPP, 2025". La ley de 2010 fue abrogada; la vigente desde el 21 de marzo de 2025 es la nueva LFPDPPP (misma denominación, nuevo texto y autoridad de supervisión).                                                                                                                                                                                                                                                                                |
 | 1.1.2   | 21 de Agosto de 2026 | §7.3          | Se corrige el nivel de acceso de P-06 (Onboarding) de `Público (solo nuevos usuarios)` a `Autenticado`. Por el criterio de clasificación de RF-AUTH-02 (toda ruta autenticada no listada en categoría 1 cae en categoría 3, y `/onboarding` no está en esa lista), la ruta ya calificaba como categoría 3; la etiqueta previa en la tabla de §7.3 no era consistente con esa regla ni con RF-AUTH-04, que presupone haber completado el flujo de Google OAuth antes de llegar al onboarding. |
+| 1.1.3 | 30 de Noviembre de 2026 | §5 (Módulo 1) | Se elimina "Ver el mapa del campus" de las capacidades del visitante en RF-AUTH-01, por contradecir P-04, RF-GEO-02 y SDD §4.12. Se corrige la cita de la LFPDPPP en RF-AUTH-09: el derecho de cancelación está en el Artículo 24, no en el 16. |
 
 ---
 
@@ -461,7 +462,7 @@ El cierre de sesión afecta únicamente al dispositivo/navegador desde el que se
 #### RF-AUTH-09 — Eliminación de cuenta
 **Prioridad:** Alta
 
-En cumplimiento con el derecho de cancelación establecido en el Artículo 16 de la **Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP)**, el usuario autenticado podrá solicitar la eliminación permanente de su cuenta y datos asociados desde la sección "Privacidad y soporte" de P-11 (`/configuracion`).
+En cumplimiento con el derecho de cancelación establecido en el Artículo 24 de la **Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP)**, el usuario autenticado podrá solicitar la eliminación permanente de su cuenta y datos asociados desde la sección "Privacidad y soporte" de P-11 (`/configuracion`).
 
 **Flujo de eliminación:**
 1. El usuario solicita la eliminación permanente de su cuenta desde P-11.
