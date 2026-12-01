@@ -429,6 +429,7 @@ El diseño contempla dos niveles de pruebas automatizadas. En el MVP, únicament
 | **End-to-end** | Playwright  | Flujos críticos del usuario sobre el sistema completo desplegado: autenticación, creación de publicación, contacto con vendedor, y flujo de eliminación de cuenta. | Fuera del alcance del MVP (→ "Alcance en el MVP" abajo). Alcance y criterios de cobertura se definirán en la versión donde se implemente. |
 
 **Alcance en el MVP:**
+
 - Vitest cubre exclusivamente la lógica de negocio del backend.
 - Las pruebas unitarias de frontend (componentes React) quedan fuera del alcance del MVP.
 - Playwright queda fuera del alcance del MVP; se incluye en el stack como intención de diseño para versiones posteriores.
@@ -442,7 +443,6 @@ Esta vista consolida el modelo de seguridad completo del sistema. Su propósito 
 #### 3.3.1 Modelo de Autenticación y Gestión de Sesiones
 
 Cima Market delega la verificación de identidad a Google OAuth 2.0, restringida al dominio institucional `@uabc.edu.mx`. Una vez verificada la identidad, el sistema emite y gestiona sus propias credenciales de sesión mediante un esquema de tokens de doble capa (access + refresh), descrito a continuación.
-
 
 **Flujo de emisión de credenciales:**
 
@@ -515,7 +515,7 @@ La autorización se aplica en capas sucesivas. Ninguna capa sustituye a las dem�
 
 El sistema no implementa tokens CSRF clásicos. La mitigación se logra mediante dos mecanismos complementarios:
 
-- **`SameSite=Strict` en la cookie del refresh token:** el navegador no adjunta la cookie en peticiones originadas desde otro dominio, por lo que un sitio malicioso no puede invocar `POST /api/auth/refresh` con credenciales del usuario.  Adicionalmente, `POST /api/auth/refresh` es el único endpoint que depende de la cookie del refresh token. Incluso en el caso hipotético de un CSRF exitoso contra este endpoint, el impacto es nulo: el access token resultante se devuelve en el cuerpo de la respuesta JSON, que la política Same-Origin del navegador impide que el sitio atacante lea.
+- **`SameSite=Strict` en la cookie del refresh token:** el navegador no adjunta la cookie en peticiones originadas desde otro dominio, por lo que un sitio malicioso no puede invocar `POST /api/auth/refresh` con credenciales del usuario. Adicionalmente, `POST /api/auth/refresh` es el único endpoint que depende de la cookie del refresh token. Incluso en el caso hipotético de un CSRF exitoso contra este endpoint, el impacto es nulo: el access token resultante se devuelve en el cuerpo de la respuesta JSON, que la política Same-Origin del navegador impide que el sitio atacante lea.
 - **`Content-Type: application/json` obligatorio en todos los endpoints de escritura:** los formularios HTML externos no pueden enviar JSON de forma nativa. Un atacante que intente un CSRF clásico desde un formulario HTML no podrá satisfacer este requisito. El servidor rechaza cualquier petición de escritura sin este header.
 - **Access token en header `Authorization`:** los endpoints autenticados requieren el access token en el header, que un formulario externo no puede adjuntar.
 
@@ -648,13 +648,13 @@ El sistema expone 13 grupos de endpoints organizados por dominio funcional:
 
 ### 4.1 Autenticación y Sesiones (`/api/auth`)
 
-| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                                                                        |
-| ------ | --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback. Acepta un `return_to` opcional para redirigir de vuelta tras el login (RF-AUTH-02, categoría 3). |
-| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite el refresh token. Redirige al onboarding o según RF-AUTH-02.                                            |
-| POST   | `/api/auth/onboarding`      | Autenticada (sin requireOnboarding) | Persiste los datos recopilados durante el onboarding (→ RF-AUTH-04) y marca la cuenta como lista para operar. Endpoint autenticado exento del middleware `requireOnboarding`.                                                    |
-| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                                                                       |
-| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                                                                         |
+| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                                                                                   |
+| ------ | --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback. Acepta un `return_to` opcional para redirigir de vuelta tras el login (RF-AUTH-02, categoría 3).            |
+| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite el refresh token. Redirige al onboarding o según RF-AUTH-02.                                                       |
+| POST   | `/api/auth/onboarding`      | Autenticada (sin requireOnboarding) | Persiste los datos recopilados durante el onboarding (→ RF-AUTH-04) y marca la cuenta como lista para operar. Endpoint autenticado exento del middleware `requireOnboarding`. Retorna un access token nuevo con `onboarding_completed = true` |
+| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                                                                                  |
+| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                                                                                    |
 
 **Notas de implementación:**
 
@@ -746,11 +746,11 @@ El CRUD de campus se gestiona desde `/api/admin/campuses` (→ §4.13).
 
 ### 4.7 Reseñas (`/api/reviews`)
 
-| Método | Ruta                         | Acceso      | Propósito                                                                                                                                                                                                                                                                               |
-| ------ | ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/reviews?seller_id=:id` | Pública     | Devuelve reseñas paginadas de un vendedor, con calificación promedio y distribución de estrellas.                                                                                                                                                                                       |
-| POST   | `/api/reviews`               | Autenticada | Crea reseña. Verifica elegibilidad: `EXISTS (SELECT 1 FROM contact_events WHERE buyer_id = :reviewer_id AND seller_id = :seller_id)`. Si no existe contacto previo → `403 Forbidden: { "error": "no_prior_contact" }`. → RF-REV-01.                                                     |
-| POST   | `/api/reviews/:id/reply`     | Autenticada | Agrega respuesta del vendedor. Si `seller_reply IS NOT NULL` → `409 Conflict: { "error": "already_replied" }`. Solo el vendedor receptor puede responder (verificado contra `reviews.seller_id`). → RF-REV-02.                                                                          |
+| Método | Ruta                         | Acceso      | Propósito                                                                                                                                                                                                                                                                           |
+| ------ | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/reviews?seller_id=:id` | Pública     | Devuelve reseñas paginadas de un vendedor, con calificación promedio y distribución de estrellas.                                                                                                                                                                                   |
+| POST   | `/api/reviews`               | Autenticada | Crea reseña. Verifica elegibilidad: `EXISTS (SELECT 1 FROM contact_events WHERE buyer_id = :reviewer_id AND seller_id = :seller_id)`. Si no existe contacto previo → `403 Forbidden: { "error": "no_prior_contact" }`. → RF-REV-01.                                                 |
+| POST   | `/api/reviews/:id/reply`     | Autenticada | Agrega respuesta del vendedor. Si `seller_reply IS NOT NULL` → `409 Conflict: { "error": "already_replied" }`. Solo el vendedor receptor puede responder (verificado contra `reviews.seller_id`). → RF-REV-02.                                                                      |
 | DELETE | `/api/reviews/:id`           | Autenticada | Elimina físicamente la reseña (no soft delete). Solo el autor (`reviews.reviewer_id = jwt.sub`) puede eliminar su propia reseña. Si no coincide → `403 Forbidden: { "error": "not_review_owner" }`. La calificación promedio del vendedor se recalcula inmediatamente. → RF-REV-01. |
 
 **Notas de implementación:**
@@ -792,7 +792,7 @@ El CRUD de campus se gestiona desde `/api/admin/campuses` (→ §4.13).
 
 | Método | Ruta                            | Acceso      | Propósito                                                                                                                                                             |
 | ------ | ------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/notifications`            | Autenticada | Devuelve notificaciones del usuario en orden cronológico descendente, con filtro de recencia  sobre `created_at` para el feed de P-10.                                |
+| GET    | `/api/notifications`            | Autenticada | Devuelve notificaciones del usuario en orden cronológico descendente, con filtro de recencia sobre `created_at` para el feed de P-10.                                 |
 | GET    | `/api/notifications/moderation` | Autenticada | Devuelve todos los registros de tipo `content_removed` del usuario sin filtro de recencia, ordenados por `created_at DESC`. Alimenta el historial permanente de P-16. |
 | PATCH  | `/api/notifications/read-all`   | Autenticada | Establece `read_at = NOW()` en todas las notificaciones con `read_at IS NULL` del usuario autenticado. El cliente lo invoca automáticamente al entrar a P-10.         |
 
@@ -944,6 +944,7 @@ Las imágenes se almacenan en Cloudinary; la base de datos únicamente guarda la
 Los campos cuya descripción está vacía son autoexplicativos dado su nombre y tipo. La columna de descripción se reserva para comportamiento no obvio, decisiones de diseño, restricciones de negocio, y casos edge que el nombre del campo y sus restricciones no comunican por sí solos.
 
 #### `campuses`
+
 Catálogo de campus universitarios. Datos estáticos insertados mediante `seed.ts`. Fuente de verdad para coordenadas y zoom del mapa (P-04).
 
 | Campo        | Tipo          | Restricciones          | Descripción                                                      |
@@ -961,6 +962,7 @@ Catálogo de campus universitarios. Datos estáticos insertados mediante `seed.t
 ---
 
 #### `categories`
+
 Catálogo administrable de categorías de productos. Gestionable por el administrador sin cambios en el código (→ RF-PUB-05, SDD §4.13).
 
 | Campo        | Tipo        | Restricciones          | Descripción                                                                                                                             |
@@ -975,6 +977,7 @@ Catálogo administrable de categorías de productos. Gestionable por el administ
 ---
 
 #### `campus_buildings`
+
 Catálogo de edificios y áreas de cada campus. Fuente de verdad para ubicaciones habituales de venta y marcadores del mapa.
 
 | Campo        | Tipo                  | Restricciones                             | Descripción                                                                                                                                                            |
@@ -992,6 +995,7 @@ Catálogo de edificios y áreas de cada campus. Fuente de verdad para ubicacione
 ---
 
 #### `users`
+
 Registro central de cuentas verificadas. Entidad raíz del sistema.
 
 | Campo                         | Tipo                  | Restricciones                                 | Descripción                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1020,6 +1024,7 @@ Registro central de cuentas verificadas. Entidad raíz del sistema.
 ---
 
 #### `user_moderation_actions`
+
 Historial inmutable de acciones de moderación ejecutadas por un administrador sobre una cuenta de usuario. Permite auditar suspensiones, reactivaciones y eliminaciones a lo largo del tiempo, incluyendo casos de reincidencia. → RF-MOD-04.
 
 | Campo          | Tipo                                    | Restricciones                          | Descripción                                                                                                                                               |
@@ -1033,8 +1038,8 @@ Historial inmutable de acciones de moderación ejecutadas por un administrador s
 
 ---
 
-
 #### `refresh_tokens`
+
 Tokens de sesión de larga duración. Permiten renovación silenciosa del access token y soporte de múltiples dispositivos.
 
 | Campo        | Tipo         | Restricciones                          | Descripción                                                                                                                                                                                                                |
@@ -1052,6 +1057,7 @@ Tokens de sesión de larga duración. Permiten renovación silenciosa del access
 ---
 
 #### `seller_live_locations`
+
 Ubicación en tiempo real de vendedores con el modo "Estoy vendiendo ahora" activo. Un registro por vendedor, actualizado por UPSERT cada 60 segundos.
 
 **Nota sobre retención:** `seller_live_locations` no requiere un Cron Job de limpieza. La clave primaria es `seller_id`, por lo que el UPSERT garantiza como máximo una fila por vendedor — la tabla no crece de forma ilimitada con el tiempo, a diferencia de `refresh_tokens` o `notifications`. El único efecto de no limpiar filas expiradas es que la última coordenada de un vendedor inactivo permanece almacenada indefinidamente, aunque sea funcionalmente invisible (`WHERE expires_at > NOW()` la excluye de toda consulta). Se acepta este riesgo de retención como menor dado el volumen acotado (una fila por vendedor) y se documenta explícitamente en cumplimiento del principio de minimización de datos de la LFPDPPP.
@@ -1068,6 +1074,7 @@ Ubicación en tiempo real de vendedores con el modo "Estoy vendiendo ahora" acti
 ---
 
 #### `products`
+
 Publicaciones creadas por vendedores. Entidad central del marketplace.
 
 | Campo         | Tipo                     | Restricciones                                 | Descripción                                                                                                                                                                                                          |
@@ -1089,6 +1096,7 @@ Publicaciones creadas por vendedores. Entidad central del marketplace.
 ---
 
 #### `product_images`
+
 Imágenes asociadas a publicaciones. Separada de `products` para soportar múltiples imágenes por publicación y permitir reordenamiento independiente sin modificar la entidad principal.
 
 | Campo                  | Tipo          | Restricciones                            | Descripción                                                                                                                                                                                                                                                                       |
@@ -1105,6 +1113,7 @@ Imágenes asociadas a publicaciones. Separada de `products` para soportar múlti
 ---
 
 #### `contact_events`
+
 Registro de cada contacto iniciado por un comprador vía WhatsApp. Prerequisito para la elegibilidad de reseñas (→ RF-REV-01) y fuente de métricas de interés por producto en el panel del vendedor.
 
 | Campo        | Tipo        | Restricciones                             | Descripción                                                                                                                                                                                            |
@@ -1120,6 +1129,7 @@ Registro de cada contacto iniciado por un comprador vía WhatsApp. Prerequisito 
 ---
 
 #### `saved_products`
+
 Lista de favoritos de cada usuario. Los registros se conservan aunque el producto sea pausado o eliminado, para preservar el historial del comprador (→ RF-FAV-03).
 
 | Campo        | Tipo        | Restricciones                             | Descripción                                                                                                                                                                                                 |
@@ -1133,6 +1143,7 @@ Lista de favoritos de cada usuario. Los registros se conservan aunque el product
 ---
 
 #### `reviews`
+
 Reseñas de compradores sobre vendedores. Una reseña evalúa al vendedor, no a un producto específico.
 
 | Campo             | Tipo         | Restricciones                          | Descripción                                                                                                                                                                                                                                                               |
@@ -1152,6 +1163,7 @@ Reseñas de compradores sobre vendedores. Una reseña evalúa al vendedor, no a 
 ---
 
 #### `reports`
+
 Reportes enviados por usuarios sobre publicaciones, usuarios, reseñas, o problemas generales de la plataforma.
 
 | Campo         | Tipo                                                                                                                | Restricciones                                                     | Descripción                                                                                                                                                                                                                       |
@@ -1170,6 +1182,7 @@ Reportes enviados por usuarios sobre publicaciones, usuarios, reseñas, o proble
 ---
 
 #### `notifications`
+
 Notificaciones persistentes generadas por el sistema. El campo `payload` contiene los datos necesarios para renderizar cada tipo sin queries adicionales.
 
 | Campo             | Tipo                                                                               | Restricciones                          | Descripción                                                                                                                    |
@@ -1312,6 +1325,7 @@ Esta sección registra las decisiones técnicas no obvias tomadas durante el dis
 **Decisión:** Google OAuth 2.0 con el parámetro `hd=uabc.edu.mx`, que restringe el login exclusivamente a cuentas del dominio institucional. Google verifica la pertenencia a la institución como parte del flujo de autenticación estándar, sin infraestructura adicional.
 
 **Ventajas sobre OTP:**
+
 - Elimina Resend como dependencia de criticidad alta.
 - El rate limiting y la protección contra fuerza bruta los gestiona Google internamente.
 - Experiencia de usuario en móvil superior: un tap en el selector de cuenta de Google en lugar de alternar entre apps para copiar un código.
@@ -1319,7 +1333,7 @@ Esta sección registra las decisiones técnicas no obvias tomadas durante el dis
 
 **Lo que no cambia:** el esquema de sesiones de doble token (access + refresh), el flujo de onboarding, y toda la lógica de negocio posterior a la autenticación permanecen idénticos. Google OAuth reemplaza únicamente el mecanismo de verificación de identidad inicial — el resto del sistema no se ve afectado.
 
-**Variables de entorno requeridas:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `ALLOWED_EMAIL_DOMAIN`. 
+**Variables de entorno requeridas:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `ALLOWED_EMAIL_DOMAIN`.
 
 ---
 
