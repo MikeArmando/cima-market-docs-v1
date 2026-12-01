@@ -309,12 +309,12 @@ La ubicación del usuario se obtiene exclusivamente mediante `navigator.geolocat
 
 #### 3.1.3 Datos Sensibles y sus Fronteras
 
-| Dato sensible                   | Dónde se origina       | Dónde se almacena                                      | Quién puede accederlo                                                                                       |
-| ------------------------------- | ---------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Número de WhatsApp del vendedor | Onboarding / P-11      | `users.whatsapp_number`                                | Solo el servidor como dato independiente; el cliente solo recibe la URL de contacto construida server-side. |
-| Refresh Token                   | Servidor               | `refresh_tokens.token_hash` (hash) + cookie `httpOnly` | Solo el servidor al renovar sesión                                                                          |
-| Coordenadas del vendedor        | Navegador del vendedor | `seller_live_locations.location`                       | Solo usuarios autenticados mediante `GET /api/map/sellers`                                                  |
-| Correo institucional            | Flujo de autenticación | `users.email`                                          | Solo el propio usuario (campo de solo lectura en UI)                                                        |
+| Dato sensible                   | Dónde se origina       | Dónde se almacena                                      | Quién puede accederlo                                                                                                                                                  |
+| ------------------------------- | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Número de WhatsApp del vendedor | Onboarding / P-11      | `users.whatsapp_number`                                | Solo el servidor como dato independiente; el propietario lo recibe en `GET /api/users/me`; cualquier otro cliente solo recibe la URL de contacto construida server-side. |
+| Refresh Token                   | Servidor               | `refresh_tokens.token_hash` (hash) + cookie `httpOnly` | Solo el servidor al renovar sesión                                                                                                                                     |
+| Coordenadas del vendedor        | Navegador del vendedor | `seller_live_locations.location`                       | Solo usuarios autenticados mediante `GET /api/map/sellers`                                                                                                             |
+| Correo institucional            | Flujo de autenticación | `users.email`                                          | Solo el propio usuario (campo de solo lectura en UI)                                                                                                                   |
 
 ---
 
@@ -648,13 +648,13 @@ El sistema expone 13 grupos de endpoints organizados por dominio funcional:
 
 ### 4.1 Autenticación y Sesiones (`/api/auth`)
 
-| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                                                                                   |
-| ------ | --------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback. Acepta un `return_to` opcional para redirigir de vuelta tras el login (RF-AUTH-02, categoría 3).            |
-| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite el refresh token. Redirige al onboarding o según RF-AUTH-02.                                                       |
+| Método | Ruta                        | Acceso                              | Propósito                                                                                                                                                                                                                                     |
+| ------ | --------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/auth/google`          | Pública                             | Redirige al flujo de Google OAuth con `hd=uabc.edu.mx`. Genera y almacena un state parameter para prevenir CSRF en el callback. Acepta un `return_to` opcional para redirigir de vuelta tras el login (RF-AUTH-02, categoría 3).              |
+| GET    | `/api/auth/google/callback` | Pública                             | Recibe el código de Google, lo intercambia por el email verificado, valida el dominio, crea la cuenta si es nueva, emite el refresh token. Redirige al onboarding o según RF-AUTH-02.                                                         |
 | POST   | `/api/auth/onboarding`      | Autenticada (sin requireOnboarding) | Persiste los datos recopilados durante el onboarding (→ RF-AUTH-04) y marca la cuenta como lista para operar. Endpoint autenticado exento del middleware `requireOnboarding`. Retorna un access token nuevo con `onboarding_completed = true` |
-| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                                                                                  |
-| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                                                                                    |
+| POST   | `/api/auth/refresh`         | Pública                             | Lee el refresh token de la cookie `httpOnly`, verifica su hash contra `refresh_tokens`, y emite un nuevo access token. No rota el refresh token en el MVP.                                                                                    |
+| POST   | `/api/auth/logout`          | Autenticada (sin requireOnboarding) | Establece `revoked_at = NOW()` en el registro del refresh token activo del dispositivo actual. Instruye al cliente a eliminar la cookie.                                                                                                      |
 
 **Notas de implementación:**
 
@@ -673,6 +673,7 @@ El sistema expone 13 grupos de endpoints organizados por dominio funcional:
 | PATCH  | `/api/users/:id`    | Autenticada | Actualiza los campos editables del perfil propio (RF-AUTH-07). Solo el propietario puede modificar su perfil. Si `campus_id` cambia en la misma petición, `default_building_id` se resetea a NULL.                                                                                                                     |
 | DELETE | `/api/users/:id`    | Autenticada | Ejecuta el flujo de anonimización y eliminación → RF-AUTH-09. Requiere `{ "confirm": "DELETE_ACCOUNT" }` en el body como confirmación explícita. Ejecuta el mismo flujo de anonimización que `DELETE /api/admin/users/:id`, pero sin el campo `reason` — la autoeliminación no requiere justificación ante un tercero. |
 | POST   | `/api/users/avatar` | Autenticada | Sube la foto de perfil a Cloudinary como intermediario. Si ya existía un avatar, destruye el asset anterior (`cloudinary.uploader.destroy`) antes de confirmar el nuevo. Retorna `200 OK` con la URL transformada.                                                                                                     |
+| GET    | `/api/users/me`     | Autenticada | Devuelve el perfil propio con los campos privados que muestra P-11: correo institucional y, si el rol vendedor está activo, número de WhatsApp.                                                                                                                                                                        |
 
 **Notas de implementación:**
 
